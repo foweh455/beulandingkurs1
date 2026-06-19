@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Onyx — Interface & Protocol Studio</title>
+  <meta name="description" content="Onyx crafts high-fidelity interfaces, protocol frontends, and terminal systems for high-stakes digital infrastructure." />
+  <meta name="theme-color" content="#0b0c0c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ============ RESET / BASE ============ */
+    *{ box-sizing:border-box; margin:0; padding:0 }
+    html{ font-size:16px; -webkit-font-smoothing:antialiased }
+    body{ background:#f5f4f8; color:#111111; font-family:'Space Grotesk',sans-serif; overflow-x:hidden }
+    .mono{ font-family:'JetBrains Mono',monospace }
+    a{ color:inherit; text-decoration:none }
+    button{ font:inherit; color:inherit; background:none; border:none; cursor:pointer }
+    ul{ list-style:none }
+    img{ display:block }
+    .sr-only{ position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0 }
+    :focus-visible{ outline:2px solid #7C6CF4; outline-offset:2px }
+    @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important } }
+
+    /* ============ ADAPTIVE REM GRID ============ */
+    @media (max-width:1920px){ html{ font-size:0.833333vw } }
+    @media (max-width:1440px){ html{ font-size:1.111111vw } }
+    @media (max-width:1024px){ html{ font-size:1.5625vw } }
+    @media (max-width:640px){  html{ font-size:4.444444vw } }
+
+    /* ============ TOKENS ============ */
+    :root{
+      --background:#f5f4f8; --foreground:#111111;
+      --ink:#0b0c0c; --muted:#7a7d80; --subtle:#9da1a5;
+      --line:#eceaf1; --surface:#eceaf1; --surface-2:#deddd9;
+      --accent:#7C6CF4; --accent-bright:#9D8FFF; --hero-bg:#eceaf1;
+      --radius-pill:9999px; --radius-card:1.5rem; --radius-card-sm:1rem; --radius-control:0.5rem;
+      --text-watermark:13rem;
+    }
+
+    /* ============ SHELL ============ */
+    .shell{ max-width:88rem; margin-inline:auto; padding-inline:1.25rem }
+    @media (min-width:640px){ .shell{ padding-inline:2rem } }
+
+    .accent{ color:var(--accent) }
+
+    /* ============ ICONS ============ */
+    .ico{ width:1em; height:1em; display:inline-block; flex:none }
+
+    /* ============ REVEAL PRIMITIVES ============ */
+    [data-reveal], [data-hero]{ opacity:0; transition:opacity .8s cubic-bezier(.22,1,.36,1), transform .8s cubic-bezier(.22,1,.36,1) }
+    [data-reveal].in, [data-hero].in{ opacity:1; transform:none !important }
+    .clip{ overflow:hidden; display:block }
+    .line-inner{ display:block; transform:translateY(110%); opacity:0;
+      transition:transform .8s cubic-bezier(.33,1,.68,1), opacity .8s cubic-bezier(.33,1,.68,1) }
+    .lines.in .line-inner{ transform:translateY(0); opacity:1 }
+    .word{ display:inline-block; white-space:pre; transform:translateY(24px); opacity:0;
+      transition:transform .6s cubic-bezier(.25,1,.5,1), opacity .6s cubic-bezier(.25,1,.5,1) }
+    .words.in .word{ transform:translateY(0); opacity:1 }
+
+    /* ============ HOVER SPRING ============ */
+    .spring{ display:inline-block; transition:transform .35s cubic-bezier(.2,.8,.2,1) }
+    @media (hover:hover){
+      .spring.s104:hover{ transform:scale(1.04) }
+      .spring.s105:hover{ transform:scale(1.05) }
+      .spring.s103:hover{ transform:scale(1.03) }
+    }
+
+    /* ============ PILL BUTTON ============ */
+    .pill-wrap{ display:inline-block; transition:transform .35s cubic-bezier(.2,.8,.2,1) }
+    @media (hover:hover){ .pill-wrap:hover{ transform:scale(1.04) } }
+    .pill{ display:inline-flex; align-items:center; justify-content:center; border-radius:9999px; font-size:0.875rem; font-weight:500; transition:all .3s }
+    .pill.dark{ background:#0b0c0c; color:#ffffff; padding:0.375rem 0.375rem 0.375rem 1.5rem }
+    .pill.light{ background:#ffffff; color:#111111; padding:0.375rem 0.375rem 0.375rem 1.5rem }
+    .pill.outline{ border:1px solid #eceaf1; background:transparent; color:#111111; padding:0.875rem 1.75rem; gap:0.5rem }
+    .pill .badge{ width:2.25rem; height:2.25rem; display:grid; place-items:center; border-radius:9999px; margin-left:0.75rem; transition:transform .3s cubic-bezier(.2,.8,.2,1) }
+    .pill.dark .badge{ background:#ffffff; color:#0b0c0c }
+    .pill.light .badge{ background:#0b0c0c; color:#ffffff }
+    .pill .badge .ico{ font-size:1rem }
+    @media (hover:hover){ .pill-wrap:hover .badge{ transform:translate(2px,-2px) } }
+    .pill.outline .arr{ font-size:1rem }
+
+    /* ============ TAG CHIP ============ */
+    .chip{ display:inline-flex; align-items:center; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.04);
+      border-radius:9999px; padding:0.375rem 0.75rem; font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:rgba(255,255,255,0.7) }
+
+    /* ============ LIQUID GLASS (iOS 26) ============ */
+    .glass{ background:rgba(255,255,255,0.08);
+      -webkit-backdrop-filter:blur(16px) saturate(180%); backdrop-filter:blur(16px) saturate(180%);
+      border:1px solid rgba(255,255,255,0.16);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 22px rgba(0,0,0,0.28) }
+    .glass-light{ background:rgba(255,255,255,0.45);
+      -webkit-backdrop-filter:blur(16px) saturate(180%); backdrop-filter:blur(16px) saturate(180%);
+      border:1px solid rgba(255,255,255,0.55);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.7), 0 6px 20px rgba(17,17,17,0.06) }
+
+
+    /* ============ HEADER ============ */
+    #header{ position:absolute; inset-inline:0; top:0; z-index:50; opacity:0; transform:translateY(-14px);
+      transition:opacity .6s cubic-bezier(.22,1,.36,1), transform .6s cubic-bezier(.22,1,.36,1) }
+    #header.in{ opacity:1; transform:none }
+    .hd-inner{ display:flex; align-items:center; justify-content:space-between; padding:1.25rem }
+    @media (min-width:1024px){ .hd-inner{ padding:1.5rem 2rem } }
+    .hd-brand{ display:flex; align-items:center; gap:0.5rem; font-size:1.125rem; font-weight:600; letter-spacing:-0.02em }
+    .hd-brand .ico{ font-size:1.125rem }
+    .hd-nav{ display:none }
+    @media (min-width:1024px){ .hd-nav{ display:flex } }
+    .hd-nav ul{ display:flex; gap:0.4rem; font-size:0.875rem; font-weight:500 }
+    .hd-nav button{ position:relative; padding:0.4rem 0.9rem; border-radius:9999px; color:rgba(17,17,17,0.72);
+      transition:color .3s, background .3s, box-shadow .3s, transform .3s cubic-bezier(.2,.8,.2,1) }
+    @media (hover:hover){ .hd-nav button:hover{ color:#5a49d6; transform:translateY(-1px);
+      background:rgba(255,255,255,0.5); box-shadow:inset 0 1px 0 rgba(255,255,255,0.7), 0 4px 14px rgba(17,17,17,0.06) } }
+    .hd-nav button[aria-current="page"]{ color:#5a49d6; font-weight:600 }
+    .hd-nav button[aria-current="page"]::after{ content:''; position:absolute; left:50%; bottom:-0.18rem; transform:translateX(-50%);
+      width:0.35rem; height:0.35rem; border-radius:9999px; background:#7C6CF4 }
+    .hd-right{ display:flex; align-items:center; gap:0.75rem }
+    .hd-clock{ display:none; align-items:center; gap:0.75rem; background:rgba(255,255,255,0.45);
+      border:1px solid rgba(255,255,255,0.55); -webkit-backdrop-filter:blur(16px) saturate(180%); backdrop-filter:blur(16px) saturate(180%);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.7), 0 6px 20px rgba(17,17,17,0.06);
+      border-radius:0.875rem; padding:0.5rem 0.75rem; font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:#111111 }
+    @media (min-width:768px){ .hd-clock{ display:flex } }
+    .hd-clock .lbl{ color:rgba(17,17,17,0.4) }
+    .hd-menu{ display:inline-flex; align-items:center; gap:0.5rem; background:rgba(255,255,255,0.45);
+      border:1px solid rgba(255,255,255,0.55); -webkit-backdrop-filter:blur(16px) saturate(180%); backdrop-filter:blur(16px) saturate(180%);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.7), 0 6px 20px rgba(17,17,17,0.06);
+      border-radius:0.875rem; padding:0.5rem 1rem; transition:transform .35s cubic-bezier(.2,.8,.2,1) }
+    @media (hover:hover){ .hd-menu:hover{ transform:scale(1.05) } }
+    .hd-menu .ico{ font-size:1rem }
+    .hd-menu .mlabel{ font-size:0.875rem; font-weight:500 }
+    @media (max-width:640px){ .hd-menu .mlabel{ display:none } }
+
+    /* ============ HERO ============ */
+    #home{ position:relative; isolation:isolate; overflow:hidden; border-radius:0 0 1.5rem 1.5rem; background:#eceaf1 }
+    .lr-stage{ position:absolute; inset:0; z-index:0 }
+    .lr-base{ position:absolute; inset:0; width:100%; height:100%;
+      background:radial-gradient(120% 90% at 50% 38%, #f8f6fc 0%, #ece8f5 45%, #ddd8ec 78%, #cdc7e2 100%) }
+    .lr-base::after{ content:''; position:absolute; inset:0;
+      background:radial-gradient(58% 48% at 50% 46%, rgba(11,12,12,0.10), transparent 70%) }
+    .lr-photo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+    .lr-canvas{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+    .hero-vignette{ position:absolute; inset:0; z-index:1; pointer-events:none;
+      background:
+        linear-gradient(to right, rgba(245,244,248,0.78), rgba(245,244,248,0.18) 48%, transparent 70%),
+        linear-gradient(to bottom, rgba(245,244,248,0.4), transparent, rgba(245,244,248,0.4)) }
+    .hero-wm{ pointer-events:none; position:absolute; inset-inline:0; bottom:7rem; z-index:1; text-align:center;
+      font-weight:700; font-family:'Space Grotesk',sans-serif; line-height:1; font-size:13rem; color:rgba(17,17,17,0.03); user-select:none }
+
+    .hero-grid{ position:relative; z-index:20; display:flex; flex-direction:column; gap:2rem; padding:7rem 1.25rem 5rem }
+    @media (min-width:1024px){
+      .hero-grid{ display:grid; min-height:100lvh; grid-template-columns:repeat(12,1fr); gap:2.5rem; padding:9rem 2rem 7rem; align-items:center }
+    }
+    .hero-left{ display:flex; flex-direction:column; gap:1.75rem }
+    @media (min-width:1024px){ .hero-left{ grid-column:span 7 } }
+    .hero-right{ display:flex; flex-direction:column; align-items:flex-start; gap:2rem }
+    @media (min-width:1024px){ .hero-right{ grid-column:span 5; align-items:flex-end } }
+
+    .eyebrow{ font-size:0.875rem; font-weight:500; font-family:'JetBrains Mono',monospace; color:rgba(17,17,17,0.7);
+      display:inline-flex; align-items:center; gap:0.5rem }
+    .dot-led{ width:0.375rem; height:0.375rem; background:#7C6CF4; border-radius:9999px; flex:none }
+
+    .hero-h1{ max-width:18ch; font-size:2.25rem; font-weight:600; line-height:0.98; letter-spacing:-0.03em }
+    @media (min-width:640px){ .hero-h1{ font-size:3rem } }
+    @media (min-width:768px){ .hero-h1{ font-size:3.75rem } }
+
+    .verify{ display:flex; align-items:center; gap:0.75rem }
+    .verify .dots{ display:inline-flex; gap:0.125rem; color:#7C6CF4 }
+    .verify .dots .ico{ font-size:0.875rem }
+    .verify span.t{ font-size:0.875rem; font-weight:500; color:rgba(17,17,17,0.6) }
+
+    .cta-row{ display:flex; flex-wrap:wrap; gap:0.75rem }
+
+    /* metric carousel */
+    .metric-card{ width:100%; max-width:24rem; border-radius:1rem; background:rgba(255,255,255,0.7); padding:0.5rem;
+      box-shadow:0 4px 30px rgba(0,0,0,0.03); border:1px solid rgba(236,234,241,0.8); backdrop-filter:blur(12px) }
+    @media (min-width:1024px){ .metric-card{ width:19rem } }
+    .metric-row{ display:flex; gap:0.5rem; cursor:pointer }
+    .metric-left{ width:6rem; aspect-ratio:1; display:grid; place-items:center; border-radius:0.75rem; background:#0b0c0c; font-size:1.875rem; color:#ffffff; flex:none }
+    .metric-left .ico{ font-size:1.875rem }
+    .metric-right{ flex:1; border-radius:0.75rem; background:rgba(236,234,241,0.5); padding:0.75rem; display:flex; flex-direction:column; justify-content:space-between }
+    .metric-text{ min-height:3.25rem }
+    .metric-tag{ font-size:0.65rem; font-family:'JetBrains Mono',monospace; text-transform:uppercase; color:rgba(17,17,17,0.4) }
+    .metric-desc{ font-size:0.875rem; font-weight:500; line-height:1.35; color:#111111; margin-top:0.25rem }
+    .metric-bottom{ display:flex; align-items:center; justify-content:space-between; margin-top:0.5rem }
+    .dashes{ display:flex; align-items:center; gap:0.25rem }
+    .dashes i{ height:0.25rem; border-radius:9999px; transition:all .3s; width:0.375rem; background:rgba(17,17,17,0.15) }
+    .dashes i.on{ width:1rem; background:rgba(17,17,17,0.7) }
+    .metric-ctrls{ display:flex; gap:0.375rem }
+    .metric-ctrls button{ width:1.75rem; height:1.75rem; display:grid; place-items:center; border-radius:9999px; background:#ffffff; border:1px solid #eceaf1; color:rgba(17,17,17,0.6) }
+    .metric-ctrls .ico{ font-size:0.9rem }
+
+    /* partners */
+    .partners{ width:100%; max-width:24rem }
+    @media (min-width:1024px){ .partners{ width:19rem } }
+    .partners .head{ margin-bottom:0.75rem; font-size:0.75rem; font-family:'JetBrains Mono',monospace; text-transform:uppercase; color:rgba(17,17,17,0.4) }
+    .partners .grid{ display:grid; grid-template-columns:repeat(4,1fr); column-gap:1rem; row-gap:0.75rem }
+    .partner{ display:flex; align-items:center; gap:0.375rem; font-size:0.75rem; font-weight:500; color:rgba(17,17,17,0.7); transition:transform .35s cubic-bezier(.2,.8,.2,1) }
+    @media (hover:hover){ .partner:hover{ transform:translateY(-2px) } }
+    .partner .ico{ font-size:0.75rem; color:rgba(17,17,17,0.3) }
+
+    /* hero base bar */
+    .hero-bar{ position:relative; z-index:20; display:flex; align-items:center; justify-content:space-between; gap:0.75rem;
+      border-top:1px solid rgba(17,17,17,0.08); padding:1.25rem; font-size:0.75rem; font-family:'JetBrains Mono',monospace;
+      text-transform:uppercase; color:rgba(17,17,17,0.5) }
+    .hero-bar .mid{ display:none }
+    @media (min-width:640px){ .hero-bar .mid{ display:block } }
+
+    /* ============ INTEL ============ */
+    #about{ background:#ffffff }
+    .intel-grid{ display:grid; grid-template-columns:1fr; align-items:center; gap:3rem; padding:5rem 1.25rem }
+    @media (min-width:640px){ .intel-grid{ padding-inline:2rem } }
+    @media (min-width:1024px){ .intel-grid{ grid-template-columns:1fr 1fr; padding-block:7rem } }
+    .intel-graph{ position:relative; min-height:14rem }
+    @media (min-width:1024px){ .intel-graph{ min-height:20rem } }
+    .intel-graph .bigmark{ position:absolute; left:-1rem; top:50%; transform:translateY(-50%); font-size:12rem; color:rgba(124,108,244,0.10) }
+    @media (min-width:1024px){ .intel-graph .bigmark{ font-size:20rem; left:-1.5rem } }
+    .intel-graph .glabel{ position:relative; font-size:0.75rem; font-family:'JetBrains Mono',monospace; text-transform:uppercase; color:rgba(17,17,17,0.4) }
+    .intel-note{ position:relative; display:flex; align-items:center; gap:0.75rem; font-size:0.875rem; color:rgba(17,17,17,0.7); margin-top:8rem }
+    .intel-note .ico{ font-size:1.25rem }
+    .intel-right{ display:flex; flex-direction:column; gap:2.5rem; border-radius:1.5rem; padding:2rem;
+      background:linear-gradient(150deg, rgba(124,108,244,0.08), rgba(255,255,255,0.5));
+      border:1px solid #eceaf1; box-shadow:0 20px 50px rgba(17,17,17,0.05) }
+    @media (min-width:1024px){ .intel-right{ padding:2.75rem } }
+    .intel-h2{ font-size:1.5rem; font-weight:500; line-height:1.35; letter-spacing:-0.02em; color:#111111 }
+    @media (min-width:640px){ .intel-h2{ font-size:1.875rem } }
+    .intel-h2 .muted{ color:#7a7d80 }
+    .intel-foot{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:1.5rem; border-top:1px solid #eceaf1; padding-top:1.5rem }
+    .intel-foot .ch-head{ font-size:0.875rem; font-family:'JetBrains Mono',monospace; color:rgba(17,17,17,0.4); margin-bottom:0.5rem }
+    .channels{ display:flex; gap:0.5rem }
+    .channels a{ width:2.25rem; height:2.25rem; display:grid; place-items:center; border-radius:9999px }
+    .channels a.primary{ background:#7C6CF4; color:#ffffff }
+    .channels a.sec{ background:#eceaf1; color:rgba(17,17,17,0.7) }
+    .channels .ico{ font-size:1.1rem }
+
+    /* ============ CORE BAND ============ */
+    .coreband{ background:#ffffff }
+    .coreband .shell{ display:flex; flex-direction:column; gap:0.75rem; padding:2.5rem 1.25rem }
+    @media (min-width:640px){ .coreband .shell{ padding-inline:2rem } }
+    @media (min-width:1024px){ .coreband .shell{ flex-direction:row; gap:1rem } }
+    .core-tile{ position:relative; overflow:hidden; flex:1; display:grid; place-items:center; height:6rem; border-radius:1rem;
+      font-size:1.875rem; font-weight:600; letter-spacing:-0.02em; transition:box-shadow .35s }
+    @media (min-width:1024px){ .core-tile{ height:10rem; font-size:2.5rem } }
+    .core-spring{ display:block; width:100%; transition:transform .35s cubic-bezier(.2,.8,.2,1) }
+    @media (hover:hover){
+      .core-spring:hover{ transform:scale(1.03) }
+      .core-spring:hover .core-tile{ box-shadow:0 14px 34px rgba(124,108,244,0.28) }
+    }
+    .core-form{ background:linear-gradient(135deg,#f2f0fa,#eceaf1); color:#111111; border:1px solid #eceaf1 }
+    .core-func{ background:linear-gradient(140deg,#7C6CF4,#9D8FFF); color:#ffffff; box-shadow:inset 0 1px 0 rgba(255,255,255,0.4) }
+    .core-arrow{ background:radial-gradient(120% 100% at 80% 0%, rgba(124,108,244,0.30), transparent 55%), #0b0c0c; color:#ffffff }
+    .core-arrow .ico{ font-size:2.25rem }
+    @media (min-width:1024px){ .core-arrow .ico{ font-size:3rem } }
+    .core-real{ background:rgba(236,234,241,0.4); color:rgba(17,17,17,0.3); border:1px dashed #deddd9 }
+
+    /* ============ SYSTEMS ============ */
+    #works{ background:#ffffff }
+    #works .shell{ padding:2.5rem 1.25rem 5rem }
+    @media (min-width:640px){ #works .shell{ padding-inline:2rem } }
+    @media (min-width:1024px){ #works .shell{ padding-bottom:7rem } }
+    .pill-eyebrow{ display:inline-flex; align-items:center; gap:0.5rem; border:1px solid #eceaf1; border-radius:9999px;
+      padding:0.375rem 1rem; font-family:'JetBrains Mono',monospace; font-size:0.875rem; color:rgba(17,17,17,0.7) }
+    .center{ text-align:center }
+    .sys-head{ margin-inline:auto; font-size:2.25rem; font-weight:600; letter-spacing:-0.03em; color:#111111; margin-top:1.25rem; margin-bottom:3rem }
+    @media (min-width:1024px){ .sys-head{ font-size:3rem } }
+    .sys-grid{ display:grid; grid-template-columns:1fr; gap:1.5rem }
+    @media (min-width:768px){ .sys-grid{ grid-template-columns:repeat(2,1fr) } }
+    .sys-card{ position:relative; min-height:22rem; overflow:hidden; border-radius:1.5rem;
+      background:radial-gradient(120% 80% at 88% 0%, rgba(124,108,244,0.20), transparent 55%), #0b0c0c;
+      padding:1.5rem; color:#ffffff; border:1px solid rgba(255,255,255,0.06); display:block;
+      box-shadow:inset 0 1px 0 rgba(124,108,244,0.30); transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .35s }
+    @media (min-width:1024px){ .sys-card{ min-height:26rem; padding:2rem } }
+    @media (hover:hover){ .sys-card:hover{ transform:translateY(-8px) scale(1.012);
+      border-color:rgba(124,108,244,0.45); box-shadow:inset 0 1px 0 rgba(124,108,244,0.5), 0 24px 55px rgba(124,108,244,0.25) } }
+    .sys-meta{ display:flex; justify-content:space-between; font-size:0.75rem; font-family:'JetBrains Mono',monospace; text-transform:uppercase; color:rgba(255,255,255,0.4) }
+    .sys-badge{ width:2.5rem; height:2.5rem; display:grid; place-items:center; border-radius:9999px; background:rgba(255,255,255,0.08);
+      -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+      border:1px solid rgba(255,255,255,0.16); box-shadow:inset 0 1px 0 rgba(255,255,255,0.25);
+      color:#ffffff; transition:transform .35s cubic-bezier(.2,.8,.2,1), background .35s }
+    @media (hover:hover){ .sys-card:hover .sys-badge{ transform:rotate(45deg) scale(1.05); background:rgba(124,108,244,0.4) } }
+    .sys-core{ position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; user-select:none; flex-direction:column }
+    .sys-core .mk{ font-size:4.5rem; color:rgba(255,255,255,0.02) }
+    .sys-core .flag{ font-size:0.65rem; font-family:'JetBrains Mono',monospace; color:rgba(255,255,255,0.2) }
+    .sys-foot{ position:absolute; inset-inline:1.5rem; bottom:1.5rem }
+    @media (min-width:1024px){ .sys-foot{ inset-inline:2rem; bottom:2rem } }
+    .sys-foot h3{ font-size:1.5rem; font-weight:500; letter-spacing:-0.02em; color:#ffffff }
+    .sys-foot p{ margin-top:0.5rem; max-width:28rem; font-size:0.875rem; line-height:1.45; color:rgba(255,255,255,0.5) }
+    .sys-chips{ margin-top:1.25rem; display:flex; flex-wrap:wrap; gap:0.5rem }
+
+    /* ============ PROTOCOLS ============ */
+    #services{ background:#ffffff }
+    #services .shell{ padding:5rem 1.25rem }
+    @media (min-width:640px){ #services .shell{ padding-inline:2rem } }
+    @media (min-width:1024px){ #services .shell{ padding-block:7rem } }
+    .proto-head{ margin-top:1.25rem; margin-bottom:3rem; max-width:16ch; font-size:2.25rem; font-weight:600; letter-spacing:-0.03em; color:#111111 }
+    @media (min-width:1024px){ .proto-head{ margin-bottom:3.5rem; font-size:3rem } }
+    .proto-row{ border-top:1px solid #eceaf1 }
+    .proto-row:first-child{ border-top:none }
+    .proto-link{ display:flex; align-items:center; gap:1rem; border-radius:1rem; padding:1.5rem;
+      background:rgba(236,234,241,0); transition:all .35s cubic-bezier(.24,1,.26,1) }
+    @media (min-width:768px){ .proto-link{ gap:1.5rem; padding-block:2rem } }
+    @media (hover:hover){
+      .proto-row:hover .proto-link{ background:linear-gradient(90deg, rgba(124,108,244,0.12), rgba(124,108,244,0.03)); padding-left:2rem; padding-right:1.25rem }
+      .proto-row:hover .proto-idx{ color:#5a49d6 }
+      .proto-row:hover .proto-badge{ transform:translateX(5px); background:#7C6CF4 }
+    }
+    .proto-idx{ width:1.75rem; font-size:0.875rem; font-family:'JetBrains Mono',monospace; font-weight:500; color:rgba(17,17,17,0.4) }
+    @media (min-width:1024px){ .proto-idx{ width:2.5rem } }
+    .proto-title{ flex:1; font-size:1.5rem; font-weight:500; letter-spacing:-0.02em; color:#111111 }
+    @media (min-width:1024px){ .proto-title{ font-size:1.875rem } }
+    @media (min-width:1280px){ .proto-title{ font-size:2.25rem } }
+    .proto-desc{ display:none; max-width:20rem; font-size:0.875rem; line-height:1.45; color:rgba(17,17,17,0.55) }
+    @media (min-width:1024px){ .proto-desc{ display:block } }
+    .proto-badge{ width:2.5rem; height:2.5rem; display:grid; place-items:center; border-radius:9999px; background:#0b0c0c; color:#ffffff; flex:none; transition:transform .35s cubic-bezier(.24,1,.26,1) }
+    @media (min-width:1024px){ .proto-badge{ width:3rem; height:3rem } }
+    @media (hover:hover){ .proto-row:hover .proto-badge{ transform:translateX(5px) } }
+
+    /* ============ TELEMETRY STATS ============ */
+    .telemetry{ background:#ffffff }
+    .telemetry .shell{ padding:0 1.25rem 5rem }
+    @media (min-width:640px){ .telemetry .shell{ padding-inline:2rem } }
+    @media (min-width:1024px){ .telemetry .shell{ padding-bottom:7rem } }
+    .stats-deck{ position:relative; overflow:hidden; border-radius:1.5rem;
+      background:radial-gradient(90% 130% at 100% 0%, rgba(124,108,244,0.22), transparent 55%), #0b0c0c;
+      padding:3rem 1.5rem; color:#ffffff }
+    @media (min-width:640px){ .stats-deck{ padding:4rem 2rem } }
+    @media (min-width:1024px){ .stats-deck{ padding-inline:4rem } }
+    .eyebrow-dark{ color:rgba(255,255,255,0.5); font-family:'JetBrains Mono',monospace; font-size:0.875rem }
+    .stats-h2{ margin-top:1rem; max-width:20ch; font-size:1.875rem; font-weight:500; letter-spacing:-0.02em; color:#ffffff }
+    @media (min-width:1024px){ .stats-h2{ font-size:2.25rem } }
+    .stats-grid{ margin-top:3.5rem; display:grid; grid-template-columns:repeat(2,1fr); column-gap:2rem; row-gap:3rem }
+    @media (min-width:1024px){ .stats-grid{ grid-template-columns:repeat(4,1fr) } }
+    .stat-num{ font-size:3rem; font-weight:600; font-family:'Space Grotesk',sans-serif; letter-spacing:-0.03em; color:#ffffff }
+    @supports ((-webkit-background-clip:text) or (background-clip:text)){
+      .stat-num{ background:linear-gradient(180deg,#ffffff 35%,#b9aefc); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent }
+    }
+    @media (min-width:640px){ .stat-num{ font-size:3.75rem } }
+    @media (min-width:1024px){ .stat-num{ font-size:4.5rem } }
+    .stat-lbl{ margin-top:0.75rem; font-size:0.875rem; font-family:'JetBrains Mono',monospace; color:rgba(255,255,255,0.5) }
+
+    /* ============ FOOTER ============ */
+    footer{ position:relative; overflow:hidden; border-radius:1.5rem 1.5rem 0 0;
+      background:radial-gradient(70% 60% at 50% 100%, rgba(124,108,244,0.16), transparent 62%), #0b0c0c; color:#ffffff }
+    footer .shell{ position:relative; z-index:10; padding:5rem 1.25rem 2.5rem }
+    @media (min-width:640px){ footer .shell{ padding-inline:2rem } }
+    @media (min-width:1024px){ footer .shell{ padding-top:6rem } }
+    .ft-cta{ display:flex; flex-direction:column; gap:2rem; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:4rem }
+    @media (min-width:1024px){ .ft-cta{ flex-direction:row; align-items:flex-end; justify-content:space-between } }
+    .ft-h2{ max-width:16ch; font-size:2.25rem; font-weight:600; letter-spacing:-0.03em; color:#ffffff }
+    @media (min-width:640px){ .ft-h2{ font-size:3rem } }
+    @media (min-width:1024px){ .ft-h2{ font-size:3.75rem } }
+    .ft-grid{ display:grid; grid-template-columns:1fr; gap:3rem; padding-block:4rem }
+    @media (min-width:768px){ .ft-grid{ grid-template-columns:repeat(2,1fr) } }
+    @media (min-width:1024px){ .ft-grid{ grid-template-columns:repeat(4,1fr) } }
+    .ft-brand{ display:flex; align-items:center; gap:0.5rem; font-size:1.125rem; font-weight:600; letter-spacing:-0.02em }
+    .ft-brand .ico{ font-size:1.125rem }
+    .ft-desc{ margin-top:1rem; max-width:20rem; font-size:0.875rem; line-height:1.5; color:rgba(255,255,255,0.5) }
+    .ft-colhead{ font-size:0.75rem; font-family:'JetBrains Mono',monospace; text-transform:uppercase; color:rgba(255,255,255,0.4); margin-bottom:1rem }
+    .ft-links{ display:flex; flex-direction:column; gap:0.75rem; font-size:0.95rem; color:rgba(255,255,255,0.75) }
+    .ft-links a{ display:inline-block; transition:transform .3s cubic-bezier(.2,.8,.2,1), color .3s }
+    @media (hover:hover){ .ft-links a:hover{ transform:translateY(-2px); color:#9D8FFF } }
+    .ft-legal{ display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:1rem;
+      border-top:1px solid rgba(255,255,255,0.06); padding-top:2rem; font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:rgba(255,255,255,0.4) }
+    @media (min-width:768px){ .ft-legal{ flex-direction:row } }
+    .ft-legal .right{ display:flex; gap:1.5rem }
+    .ft-wm{ position:absolute; inset-inline:0; bottom:-1.5rem; z-index:0; text-align:center; pointer-events:none; user-select:none;
+      font-weight:700; font-family:'Space Grotesk',sans-serif; line-height:1; font-size:13rem; color:rgba(255,255,255,0.01) }
+
+    /* ============ NAV MENU ============ */
+    #menu{ position:fixed; inset:0; z-index:115; display:flex; flex-direction:column; color:#ffffff;
+      background:radial-gradient(70% 55% at 85% 15%, rgba(124,108,244,0.24), transparent 60%), rgba(11,12,12,0.6);
+      -webkit-backdrop-filter:blur(40px) saturate(180%); backdrop-filter:blur(40px) saturate(180%);
+      opacity:0; pointer-events:none; transition:opacity .35s cubic-bezier(.28,1,.32,1) }
+    #menu.open{ opacity:1; pointer-events:auto }
+    .menu-top{ display:flex; align-items:center; justify-content:space-between; padding:1.25rem }
+    @media (min-width:1024px){ .menu-top{ padding:1.5rem 2rem } }
+    .menu-brand{ display:flex; align-items:center; gap:0.5rem; font-size:1.125rem; font-weight:600 }
+    .menu-brand .ico{ font-size:1.125rem }
+    .menu-close{ display:inline-flex; align-items:center; justify-content:center; width:2.6rem; height:2.6rem;
+      border-radius:9999px; color:rgba(255,255,255,0.9); transition:transform .35s cubic-bezier(.2,.8,.2,1) }
+    @media (hover:hover){ .menu-close:hover{ transform:scale(1.06) } }
+    .menu-close .ico{ font-size:1.1rem }
+    .menu-nav{ flex:1; display:flex; flex-direction:column; justify-content:center }
+    .menu-nav ul{ display:flex; flex-direction:column; gap:0.25rem }
+    .menu-item{ display:flex; align-items:center; gap:1rem; width:100%; padding:0.55rem 1.1rem; border-radius:1.1rem; text-align:left;
+      font-size:2.25rem; font-weight:600; letter-spacing:-0.03em;
+      transform:translateY(1rem); opacity:0; transition:transform .5s cubic-bezier(.16,1,.3,1), opacity .5s cubic-bezier(.16,1,.3,1), background .35s }
+    @media (min-width:1024px){ .menu-item{ font-size:3.75rem } }
+    #menu.open .menu-item{ transform:translateY(0); opacity:1 }
+    .menu-item .midx{ font-size:1rem; font-family:'JetBrains Mono',monospace; font-weight:400; color:rgba(255,255,255,0.2); transition:color .3s }
+    .menu-item .mlbl{ color:rgba(255,255,255,0.6); transition:color .3s }
+    .menu-item .marrow{ margin-left:auto; font-size:1.6rem; color:rgba(255,255,255,0.25);
+      transform:translateX(-0.5rem); opacity:0; transition:all .35s cubic-bezier(.2,.8,.2,1) }
+    @media (hover:hover){
+      .menu-item:hover{ background:rgba(255,255,255,0.06) }
+      .menu-item:hover .midx{ color:#9D8FFF }
+      .menu-item:hover .mlbl{ color:#ffffff }
+      .menu-item:hover .marrow{ opacity:1; transform:translateX(0); color:#9D8FFF }
+    }
+    .menu-item[aria-current="page"] .mlbl{ color:#ffffff }
+    .menu-item[aria-current="page"] .midx{ color:#7C6CF4 }
+    .menu-bot{ display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.5rem 1.25rem }
+    @media (min-width:1024px){ .menu-bot{ padding-inline:2rem } }
+    .menu-clock{ display:inline-flex; align-items:center; gap:0.5rem; border-radius:9999px; padding:0.5rem 0.95rem;
+      font-size:0.85rem; font-family:'JetBrains Mono',monospace; color:rgba(255,255,255,0.85) }
+    .menu-clock .ico{ font-size:1rem; color:#9D8FFF }
+    .menu-cta{ display:inline-flex; align-items:center; gap:0.6rem; border-radius:9999px; padding:0.45rem 0.45rem 0.45rem 1.1rem;
+      font-size:0.95rem; font-weight:500; color:#ffffff; transition:transform .35s cubic-bezier(.2,.8,.2,1) }
+    .menu-cta .cta-dot{ width:1.75rem; height:1.75rem; display:grid; place-items:center; border-radius:9999px; background:#7C6CF4; color:#ffffff }
+    .menu-cta .cta-dot .ico{ font-size:0.9rem }
+    @media (hover:hover){ .menu-cta:hover{ transform:scale(1.04) } }
+
+    /* ============ REQUEST MODAL ============ */
+    #modal{ position:fixed; inset:0; z-index:110; display:flex; align-items:flex-end; justify-content:center; padding:1rem;
+      background:rgba(11,12,12,0.4); backdrop-filter:blur(16px); opacity:0; pointer-events:none; transition:opacity .35s cubic-bezier(.25,1,.3,1) }
+    @media (min-width:768px){ #modal{ align-items:center } }
+    #modal.open{ opacity:1; pointer-events:auto }
+    .modal-panel{ position:relative; width:100%; max-width:32rem; overflow:hidden; border-radius:1.75rem; padding:1.75rem;
+      background:linear-gradient(160deg, rgba(255,255,255,0.82), rgba(255,255,255,0.6));
+      -webkit-backdrop-filter:blur(34px) saturate(180%); backdrop-filter:blur(34px) saturate(180%);
+      border:1px solid rgba(255,255,255,0.7);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.9), 0 30px 70px rgba(11,12,12,0.28);
+      transform:translateY(28px); transition:transform .35s cubic-bezier(.25,1,.3,1) }
+    @media (min-width:640px){ .modal-panel{ padding:2.25rem } }
+    #modal.open .modal-panel{ transform:translateY(0) }
+    .modal-x{ position:absolute; right:1rem; top:1rem; z-index:2; width:2.4rem; height:2.4rem; display:grid; place-items:center; border-radius:9999px;
+      background:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.7);
+      -webkit-backdrop-filter:blur(14px) saturate(180%); backdrop-filter:blur(14px) saturate(180%);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.9), 0 6px 18px rgba(11,12,12,0.12);
+      color:rgba(17,17,17,0.7); transition:transform .3s cubic-bezier(.2,.8,.2,1) }
+    @media (hover:hover){ .modal-x:hover{ transform:scale(1.08) } }
+    .modal-x .ico{ font-size:1rem }
+    .mh{ margin-bottom:1.5rem; display:flex; flex-direction:column; gap:0.375rem }
+    .mh .status{ display:inline-flex; align-items:center; gap:0.5rem; font-size:0.875rem; font-family:'JetBrains Mono',monospace; color:rgba(17,17,17,0.5) }
+    .mh h2{ font-size:1.5rem; font-weight:600; letter-spacing:-0.02em; color:#111111 }
+    @media (min-width:640px){ .mh h2{ font-size:1.875rem } }
+    .mform{ display:flex; flex-direction:column; gap:1rem }
+    .mform label{ display:flex; flex-direction:column; gap:0.4rem; font-size:0.8rem; font-weight:500; color:rgba(17,17,17,0.55) }
+    .mform input, .mform textarea{ width:100%; border:1px solid rgba(255,255,255,0.7); background:rgba(255,255,255,0.5);
+      -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border-radius:0.75rem; padding:0.8rem 1rem;
+      font-size:0.9rem; font-family:inherit; color:#111111; outline:none; transition:all .2s }
+    .mform textarea{ resize:none }
+    .mform input:focus, .mform textarea:focus{ border-color:rgba(124,108,244,0.55); background:rgba(255,255,255,0.85) }
+    .mform input::placeholder, .mform textarea::placeholder{ color:rgba(17,17,17,0.35) }
+    .msub{ margin-top:0.5rem; display:flex; align-items:center; justify-content:space-between; gap:1rem }
+    .msub .ack{ font-size:0.8rem; color:rgba(17,17,17,0.45) }
+    .pill.dark.submit{ padding:0.625rem 0.625rem 0.625rem 1.5rem; border:none }
+    .pill.dark.submit .badge{ display:none }
+    .msuccess{ padding-block:2rem; display:flex; flex-direction:column; align-items:center; text-align:center; gap:1rem }
+    .msuccess .sbadge{ width:3.5rem; height:3.5rem; display:grid; place-items:center; border-radius:9999px; background:#0b0c0c; color:#7C6CF4; font-size:1.5rem }
+    .msuccess .sbadge .ico{ font-size:1.5rem }
+    .msuccess h2{ font-size:1.5rem; font-weight:600; letter-spacing:-0.02em; color:#111111 }
+    .msuccess p{ max-width:32ch; font-size:0.875rem; line-height:1.45; color:rgba(17,17,17,0.6) }
+    .hidden{ display:none !important }
+  </style>
+</head>
+<body>
+
+  <!-- ============ HEADER ============ -->
+  <header id="header">
+    <div class="hd-inner shell">
+      <button class="hd-brand" data-scroll="home" aria-label="Onyx home">
+        <span class="spring s104" style="display:inline-flex;align-items:center;gap:0.5rem">
+          <span class="accent"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span>ONYX
+        </span>
+      </button>
+      <nav class="hd-nav" aria-label="Primary">
+        <ul>
+          <li><button data-scroll="home" aria-current="page">Home</button></li>
+          <li><button data-scroll="works">Systems</button></li>
+          <li><button data-scroll="services">Protocols</button></li>
+          <li><button data-scroll="about">Intel</button></li>
+          <li><button data-scroll="careers">Careers</button></li>
+          <li><button data-action="modal">Initialize</button></li>
+        </ul>
+      </nav>
+      <div class="hd-right">
+        <div class="hd-clock mono" aria-hidden="true">
+          <span id="hd-time">--:--</span>
+          <span>//</span>
+          <span id="hd-date">— —, ----</span>
+        </div>
+        <button class="hd-menu" data-action="menu" aria-label="Open menu">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span class="mlabel">Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section id="home">
+      <div class="lr-stage">
+        <!-- light matte fallback surface (shows if the photo fails to load) -->
+        <div class="lr-base" id="lr-base" aria-hidden="true"></div>
+        <!-- thematic object: light abstract 3D render. Swap src for another object if desired.
+             alt IDs: 1639762681485-074b7f938ba0 , 1618005182384-a83a8bd57fbe -->
+        <img class="lr-photo" id="lr-photo" alt="Onyx high-fidelity system render"
+             src="https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=1600&q=80&auto=format&fit=crop"
+             onerror="this.style.display='none'" />
+        <canvas class="lr-canvas" id="lr-canvas" aria-hidden="true"></canvas>
+      </div>
+      <div class="hero-vignette" aria-hidden="true"></div>
+      <div class="hero-wm" id="hero-wm" data-hero style="transform:translateY(20px);transition-delay:300ms" aria-hidden="true">ONYX</div>
+
+      <div class="hero-grid shell">
+        <div class="hero-left">
+          <h1 class="hero-h1 lines" data-hero style="transition-delay:250ms" data-lines="High-fidelity|interfaces, built with|absolute precision." data-delay="250" data-line-stagger="120"></h1>
+          <div class="verify" data-hero style="transition-delay:650ms">
+            <span class="dots">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+            </span>
+            <span class="t">Engineered for high-stakes protocol infrastructure.</span>
+          </div>
+          <div class="cta-row" data-hero style="transition-delay:750ms">
+            <span class="pill-wrap"><button class="pill dark" data-action="modal">Initialize System<span class="badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></button></span>
+            <span class="pill-wrap"><button class="pill outline" data-scroll="works">Review Architecture<span class="arr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 6l6 6-6 6"/></svg></span></button></span>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="metric-card" data-hero style="transform:translateY(16px) scale(0.96);transition-delay:400ms">
+            <div class="metric-row" id="metric-row">
+              <div class="metric-left"><span class="accent"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span></div>
+              <div class="metric-right">
+                <div class="metric-text">
+                  <div class="metric-tag" id="metric-tag">PERF_INDEX</div>
+                  <div class="metric-desc" id="metric-desc">60FPS interface fluid state rendering.</div>
+                </div>
+                <div class="metric-bottom">
+                  <div class="dashes" id="metric-dashes"><i class="on"></i><i></i><i></i></div>
+                  <div class="metric-ctrls">
+                    <button id="metric-prev" aria-label="Previous metric"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(180deg)"><path d="M4 12h16M13 6l6 6-6 6"/></svg></button>
+                    <button id="metric-next" aria-label="Next metric"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 6l6 6-6 6"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="partners" data-hero style="transform:translateY(14px);transition-delay:550ms">
+            <div class="head">INTEGRATED_WITH //</div>
+            <div class="grid">
+              <span class="partner"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>Aero</span>
+              <span class="partner"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>Vektor</span>
+              <span class="partner"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>Kuro</span>
+              <span class="partner"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>Synapse</span>
+              <span class="partner"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>Helio</span>
+              <span class="partner"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>Mesa</span>
+              <span class="partner"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>Orbit</span>
+              <span class="partner"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>Kaido</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-bar shell mono" data-hero style="transition-delay:900ms">
+        <span class="left">EST_2018 // CORE_ENGINEERING</span>
+        <span class="mid">REMOTE_FIRST // GLOBAL_NODE</span>
+        <span class="right">SCROLL_TO_INITIALIZE ↓</span>
+      </div>
+    </section>
+
+    <!-- ============ INTEL ============ -->
+    <section id="about">
+      <div class="intel-grid shell">
+        <div class="intel-graph">
+          <span class="bigmark accent" aria-hidden="true"><svg class="ico" viewBox="0 0 48 48" fill="currentColor"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span>
+          <div class="glabel">THE_STUDIO</div>
+          <div class="intel-note" data-reveal style="transform:translateY(12px)">
+            <span class="accent"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span>
+            <span>An independent engineering studio forging high-fidelity systems.</span>
+          </div>
+        </div>
+        <div class="intel-right">
+          <h2 class="intel-h2 words" data-word-stagger="35">
+            <span class="wseg">We partner with high-stakes teams to forge digital infrastructure, </span><span class="wseg muted">tactile design systems, and the underlying protocol layers that scale them.</span>
+          </h2>
+          <div class="intel-foot" data-reveal style="transform:translateY(12px);transition-delay:200ms">
+            <div>
+              <div class="ch-head mono">SECURE_CHANNELS //</div>
+              <div class="channels">
+                <a href="#" class="primary" aria-label="Telegram"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.27 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg></a>
+                <a href="#" class="sec" aria-label="GitHub"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.02c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.75 0 .27.18.58.69.48A10.02 10.02 0 0 0 22 12.02C22 6.58 17.52 2 12 2Z"/></svg></a>
+                <a href="#" class="sec" aria-label="X"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.96 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23Zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64Z"/></svg></a>
+              </div>
+            </div>
+            <span class="pill-wrap"><button class="pill outline" data-scroll="about">Studio Index<span class="arr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 6l6 6-6 6"/></svg></span></button></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CORE BAND ============ -->
+    <section class="coreband">
+      <ul class="shell">
+        <li data-reveal style="flex:1;transform:translateY(28px)"><div class="core-spring"><div class="core-tile core-form">Form</div></div></li>
+        <li data-reveal style="flex:1;transform:translateY(28px);transition-delay:120ms"><div class="core-spring"><div class="core-tile core-func">Function</div></div></li>
+        <li data-reveal style="flex:1;transform:translateY(28px);transition-delay:240ms"><div class="core-spring"><div class="core-tile core-arrow"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 6l6 6-6 6"/></svg></div></div></li>
+        <li data-reveal style="flex:1;transform:translateY(28px);transition-delay:360ms"><div class="core-spring"><div class="core-tile core-real">Reality</div></div></li>
+      </ul>
+    </section>
+
+    <!-- ============ SYSTEMS ============ -->
+    <section id="works">
+      <div class="shell">
+        <div class="center"><span class="pill-eyebrow mono" data-reveal>PRODUCTION_LOG //</span></div>
+        <h2 class="sys-head center lines" data-lines="Selected Systems" data-line-stagger="120"></h2>
+        <ul class="sys-grid">
+          <li data-reveal style="transform:translateY(48px)">
+            <a class="sys-card" href="#works">
+              <div class="sys-meta"><span>&lt;SYSTEM_CORE&gt; // 2026</span><span class="sys-badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></div>
+              <div class="sys-core"><span class="mk"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span><span class="flag">[SYS_PRTCL]</span></div>
+              <div class="sys-foot">
+                <h3>Aero Protocol</h3>
+                <p>High-performance liquidity interfaces engineered for sub-second synchronization and real-time state manipulation.</p>
+                <div class="sys-chips"><span class="chip">React</span><span class="chip">TypeScript</span><span class="chip">Web3 Engine</span></div>
+              </div>
+            </a>
+          </li>
+          <li data-reveal style="transform:translateY(48px);transition-delay:90ms">
+            <a class="sys-card" href="#works">
+              <div class="sys-meta"><span>&lt;SYSTEM_CORE&gt; // 2026</span><span class="sys-badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></div>
+              <div class="sys-core"><span class="mk"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span><span class="flag">[SYS_PRTCL]</span></div>
+              <div class="sys-foot">
+                <h3>Vektor AI</h3>
+                <p>An autonomous agent monitoring dashboard built with low-latency telemetry pipelines and strict state management mapping.</p>
+                <div class="sys-chips"><span class="chip">Next.js</span><span class="chip">Tailwind</span><span class="chip">SSE Streams</span></div>
+              </div>
+            </a>
+          </li>
+          <li data-reveal style="transform:translateY(48px);transition-delay:180ms">
+            <a class="sys-card" href="#works">
+              <div class="sys-meta"><span>&lt;SYSTEM_CORE&gt; // 2025</span><span class="sys-badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></div>
+              <div class="sys-core"><span class="mk"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span><span class="flag">[SYS_PRTCL]</span></div>
+              <div class="sys-foot">
+                <h3>Kuro Node</h3>
+                <p>Distributed data analytics visualization panel rendering cryptographic infrastructure layers at 60 frames per second.</p>
+                <div class="sys-chips"><span class="chip">Three.js</span><span class="chip">WebGL Canvas</span><span class="chip">Rust Core</span></div>
+              </div>
+            </a>
+          </li>
+          <li data-reveal style="transform:translateY(48px);transition-delay:270ms">
+            <a class="sys-card" href="#works">
+              <div class="sys-meta"><span>&lt;SYSTEM_CORE&gt; // 2025</span><span class="sys-badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></div>
+              <div class="sys-core"><span class="mk"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span><span class="flag">[SYS_PRTCL]</span></div>
+              <div class="sys-foot">
+                <h3>Synapse OS</h3>
+                <p>A comprehensive design token framework and unified interface system built for high-scale enterprise operations.</p>
+                <div class="sys-chips"><span class="chip">Design Engineering</span><span class="chip">System Architecture</span></div>
+              </div>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ PROTOCOLS ============ -->
+    <section id="services">
+      <div class="shell">
+        <span class="pill-eyebrow mono" data-reveal>CORE_CAPABILITIES //</span>
+        <h2 class="proto-head lines" data-lines="What we execute." data-line-stagger="120"></h2>
+        <ul>
+          <li class="proto-row" data-reveal style="transform:translateY(24px)">
+            <a class="proto-link" href="#services">
+              <span class="proto-idx mono">01</span>
+              <h3 class="proto-title">Front-End Engineering</h3>
+              <p class="proto-desc">High-performance web applications built for low-latency synchronization.</p>
+              <span class="proto-badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span>
+            </a>
+          </li>
+          <li class="proto-row" data-reveal style="transform:translateY(24px);transition-delay:80ms">
+            <a class="proto-link" href="#services">
+              <span class="proto-idx mono">02</span>
+              <h3 class="proto-title">Interface Design</h3>
+              <p class="proto-desc">Deterministic design systems developed with strict systematic tokens.</p>
+              <span class="proto-badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span>
+            </a>
+          </li>
+          <li class="proto-row" data-reveal style="transform:translateY(24px);transition-delay:160ms">
+            <a class="proto-link" href="#services">
+              <span class="proto-idx mono">03</span>
+              <h3 class="proto-title">Protocol Integration</h3>
+              <p class="proto-desc">Optimized application states hooked directly to cryptographic infrastructure.</p>
+              <span class="proto-badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span>
+            </a>
+          </li>
+          <li class="proto-row" data-reveal style="transform:translateY(24px);transition-delay:240ms">
+            <a class="proto-link" href="#services">
+              <span class="proto-idx mono">04</span>
+              <h3 class="proto-title">System Architecture</h3>
+              <p class="proto-desc">Performance profiling and thorough optimization audits for complex codebases.</p>
+              <span class="proto-badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ TELEMETRY STATS ============ -->
+    <section class="telemetry">
+      <div class="shell">
+        <div class="stats-deck" id="stats-deck" data-reveal style="transform:translateY(40px) scale(0.99)">
+          <span class="eyebrow-dark">SYSTEM_METRICS //</span>
+          <h2 class="stats-h2 lines" data-lines="Deterministic outcomes. Quantified in production." data-line-stagger="120"></h2>
+          <ul class="stats-grid">
+            <li data-reveal style="transform:translateY(20px)"><div class="stat-num" data-target="42" data-suffix="+">0+</div><div class="stat-lbl">SYSTEMS_DEPLOYED</div></li>
+            <li data-reveal style="transform:translateY(20px);transition-delay:90ms"><div class="stat-num" data-target="99" data-suffix=".4%">0.4%</div><div class="stat-lbl">UPTIME_EFFICIENCY</div></li>
+            <li data-reveal style="transform:translateY(20px);transition-delay:180ms"><div class="stat-num" data-target="8" data-suffix="+">0+</div><div class="stat-lbl">YEARS_SYSTEMS_CRAFT</div></li>
+            <li data-reveal style="transform:translateY(20px);transition-delay:270ms"><div class="stat-num" data-target="250" data-suffix="M+">0M+</div><div class="stat-lbl">API_VOLUME_MANAGED</div></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer id="careers">
+    <div class="shell">
+      <div class="ft-cta">
+        <h2 class="ft-h2 lines" data-lines="Got a system to build?|Let's initialize." data-line-stagger="100"></h2>
+        <span class="pill-wrap"><button class="pill light" data-action="modal">Initialize Project<span class="badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></button></span>
+      </div>
+      <div class="ft-grid">
+        <div>
+          <div class="ft-brand"><span class="accent"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span>ONYX</div>
+          <p class="ft-desc">Independent studio engineering high-fidelity interfaces, secure protocol frontends, and robust design architecture.</p>
+        </div>
+        <div>
+          <div class="ft-colhead">STUDIO //</div>
+          <div class="ft-links">
+            <a data-scroll="works">Systems</a>
+            <a data-scroll="services">Protocols</a>
+            <a data-scroll="about">Intel</a>
+            <a data-scroll="careers">Careers</a>
+          </div>
+        </div>
+        <div>
+          <div class="ft-colhead">CAPABILITIES //</div>
+          <div class="ft-links">
+            <a data-scroll="services">Engineering</a>
+            <a data-scroll="services">Interface Design</a>
+            <a data-scroll="services">Protocol Integration</a>
+            <a data-scroll="services">System Optimization</a>
+          </div>
+        </div>
+        <div>
+          <div class="ft-colhead">CHANNELS //</div>
+          <div class="ft-links">
+            <a href="#">Telegram</a>
+            <a href="#">GitHub</a>
+            <a href="#">X // Twitter</a>
+            <a href="#">LinkedIn</a>
+          </div>
+        </div>
+      </div>
+      <div class="ft-legal">
+        <span class="left">© 2026 ONYX STUDIO. ALL RIGHTS RESERVED.</span>
+        <span class="right"><a href="#privacy">Privacy Policy</a><a href="#terms">System Terms</a></span>
+      </div>
+    </div>
+    <div class="ft-wm" aria-hidden="true">ONYX</div>
+  </footer>
+
+  <!-- ============ NAV MENU ============ -->
+  <div id="menu" aria-hidden="true">
+    <div class="menu-top shell">
+      <div class="menu-brand"><span class="accent"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></span>ONYX</div>
+      <button class="menu-close glass" data-action="menu-close" aria-label="Close menu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <nav class="menu-nav shell" aria-label="Menu">
+      <ul>
+        <li><button class="menu-item" data-scroll="home" aria-current="page"><span class="midx mono">01</span><span class="mlbl">Home</span></button></li>
+        <li><button class="menu-item" data-scroll="works"><span class="midx mono">02</span><span class="mlbl">Systems</span><span class="marrow"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></button></li>
+        <li><button class="menu-item" data-scroll="services"><span class="midx mono">03</span><span class="mlbl">Protocols</span><span class="marrow"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></button></li>
+        <li><button class="menu-item" data-scroll="about"><span class="midx mono">04</span><span class="mlbl">Intel</span><span class="marrow"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></button></li>
+        <li><button class="menu-item" data-scroll="careers"><span class="midx mono">05</span><span class="mlbl">Careers</span><span class="marrow"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></button></li>
+        <li><button class="menu-item" data-action="modal-from-menu"><span class="midx mono">06</span><span class="mlbl">Initialize</span><span class="marrow"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span></button></li>
+      </ul>
+    </nav>
+    <div class="menu-bot shell">
+      <span class="menu-clock glass">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/></svg>
+        <span id="menu-time">--:--</span>
+      </span>
+      <button class="menu-cta glass" data-action="modal-from-menu">
+        Initialize
+        <span class="cta-dot"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M9 6h9v9"/></svg></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ REQUEST MODAL ============ -->
+  <div id="modal" role="dialog" aria-modal="true" aria-label="Initialize system request" aria-hidden="true">
+    <div class="modal-panel" id="modal-panel">
+      <button class="modal-x" data-action="modal-close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+
+      <div id="modal-form-state">
+        <div class="mh">
+          <h2>Start a project</h2>
+        </div>
+        <form class="mform" id="req-form">
+          <label>Name
+            <input type="text" required placeholder="Your name" />
+          </label>
+          <label>Email
+            <input type="email" required placeholder="you@company.com" />
+          </label>
+          <label>Project
+            <textarea rows="4" required placeholder="Briefly describe your project, scope and timeline."></textarea>
+          </label>
+          <div class="msub">
+            <span class="ack">Replies within 24h</span>
+            <span class="pill-wrap"><button type="submit" class="pill dark submit" id="req-submit">Send request</button></span>
+          </div>
+        </form>
+      </div>
+
+      <div id="modal-success-state" class="msuccess hidden">
+        <div class="sbadge"><svg class="ico" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M14 6h20l10 12-20 24L4 18 14 6Z"/></svg></div>
+        <h2>Request sent</h2>
+        <p>Thanks — we’ll review your project and reply within one business day.</p>
+        <span class="pill-wrap"><button class="pill dark submit" data-action="modal-close">Close</button></span>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  { "imports": { "lenis": "https://unpkg.com/lenis@1.3.23/dist/lenis.mjs" } }
+  </script>
+  <script type="module">
+    import Lenis from 'lenis';
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let ready = false;
+
+    /* ---------------- ADAPTIVE GRID ---------------- */
+    function applyAdaptiveGrid(){
+      const FONT_BASE = 16, baseWidth = 1920, coef = 0.6666;
+      const w = window.innerWidth;
+      const widthReduction = ((baseWidth - w) / baseWidth) * 100;
+      const size = FONT_BASE - (FONT_BASE * (widthReduction * coef)) / 100;
+      if (size > FONT_BASE) document.documentElement.style.fontSize = size + 'px';
+      else document.documentElement.style.removeProperty('font-size');
+    }
+    applyAdaptiveGrid();
+    addEventListener('resize', applyAdaptiveGrid);
+
+    /* ---------------- LENIS + SCROLL LOCK ---------------- */
+    window.scrollTo(0, 0);
+    const lenis = new Lenis({ smoothWheel: true });
+    function raf(t){ lenis.raf(t); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+
+    let scrollEnabled = true;
+    function stopScroll(){
+      scrollEnabled = false;
+      lenis.stop();
+      const h = document.documentElement;
+      h.style.position = 'relative';
+      h.style.overflow = 'hidden';
+      h.style.height = '100%';
+    }
+    function startScroll(){
+      scrollEnabled = true;
+      lenis.start();
+      const h = document.documentElement;
+      h.style.removeProperty('position');
+      h.style.removeProperty('overflow');
+      h.style.removeProperty('height');
+    }
+    function scrollTo(id){
+      const el = document.getElementById(id);
+      if (!el) return;
+      const wasEnabled = scrollEnabled;
+      // temporarily disable native lock state quirks
+      setTimeout(() => {
+        window.scrollTo({ top: el.offsetTop, behavior: 'smooth' });
+      }, 50);
+    }
+
+    /* ---------------- TEXT SPLITTING ---------------- */
+    function splitLines(el){
+      const lines = (el.dataset.lines || '').split('|');
+      const base = parseInt(el.dataset.delay || '0', 10);
+      const stag = parseInt(el.dataset.lineStagger || '120', 10);
+      el.innerHTML = '';
+      lines.forEach((line, i) => {
+        const clip = document.createElement('span');
+        clip.className = 'clip';
+        const inner = document.createElement('span');
+        inner.className = 'line-inner';
+        inner.textContent = line;
+        inner.style.transitionDelay = (base + i * stag) + 'ms';
+        clip.appendChild(inner);
+        el.appendChild(clip);
+      });
+    }
+    function splitWords(el){
+      const stag = parseInt(el.dataset.wordStagger || '35', 10);
+      const segs = el.querySelectorAll('.wseg');
+      const sources = segs.length ? Array.from(segs) : [el];
+      let idx = 0;
+      sources.forEach(seg => {
+        const text = seg.textContent;
+        const cls = seg.className.replace('wseg', '').trim();
+        seg.textContent = '';
+        const words = text.split(/(\s+)/);
+        words.forEach(w => {
+          if (w.trim() === ''){ seg.appendChild(document.createTextNode(w)); return; }
+          const span = document.createElement('span');
+          span.className = 'word' + (cls ? ' ' + cls : '');
+          span.textContent = w;
+          span.style.transitionDelay = (idx * stag) + 'ms';
+          idx++;
+          seg.appendChild(span);
+        });
+      });
+    }
+
+    document.querySelectorAll('.lines').forEach(splitLines);
+    document.querySelectorAll('.words').forEach(splitWords);
+
+    /* ---------------- REVEAL OBSERVER ---------------- */
+    const heroEls = Array.from(document.querySelectorAll('[data-hero]'));
+    const observed = Array.from(document.querySelectorAll('[data-reveal], .lines, .words'))
+      .filter(el => !el.closest('#home'));
+
+    if (reduceMotion){
+      document.querySelectorAll('[data-reveal], .lines, .words').forEach(el => el.classList.add('in'));
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+        });
+      }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
+      observed.forEach(el => io.observe(el));
+    }
+
+    function playHero(){
+      heroEls.forEach(el => el.classList.add('in'));
+    }
+
+    /* ---------------- LIVE CLOCK ---------------- */
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    function updateClock(){
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const time = hh + ':' + mm;
+      const date = d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + d.getFullYear();
+      const t = document.getElementById('hd-time'); if (t) t.textContent = time;
+      const dt = document.getElementById('hd-date'); if (dt) dt.textContent = date;
+      const mt = document.getElementById('menu-time'); if (mt) mt.textContent = time;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    /* ---------------- PAGE INIT (no loader screen) ---------------- */
+    ready = true;
+    if (reduceMotion){
+      document.getElementById('header').classList.add('in');
+      playHero();
+    } else {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.getElementById('header').classList.add('in');
+        playHero();
+      }));
+    }
+
+    /* ---------------- METRIC CAROUSEL ---------------- */
+    const metricData = [
+      { label: 'PERF_INDEX', desc: '60FPS interface fluid state rendering.' },
+      { label: 'STATE_MACH', desc: 'Deterministic architecture execution.' },
+      { label: 'OPT_CORE',  desc: 'Low-latency state data propagation.' }
+    ];
+    let mi = 0;
+    const mTag = document.getElementById('metric-tag');
+    const mDesc = document.getElementById('metric-desc');
+    const mDashes = document.getElementById('metric-dashes').querySelectorAll('i');
+    function renderMetric(){
+      mTag.textContent = metricData[mi].label;
+      mDesc.textContent = metricData[mi].desc;
+      mDashes.forEach((d, i) => d.classList.toggle('on', i === mi));
+    }
+    function stepMetric(dir){ mi = (mi + dir + metricData.length) % metricData.length; renderMetric(); }
+    document.getElementById('metric-next').addEventListener('click', (e) => { e.stopPropagation(); stepMetric(1); });
+    document.getElementById('metric-prev').addEventListener('click', (e) => { e.stopPropagation(); stepMetric(-1); });
+    document.getElementById('metric-row').addEventListener('click', () => stepMetric(1));
+    renderMetric();
+
+    /* ---------------- STATS COUNT-UP ---------------- */
+    const statNums = Array.from(document.querySelectorAll('.stat-num'));
+    function updateStats(){
+      const deck = document.getElementById('stats-deck');
+      if (!deck) return;
+      const rect = deck.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const denom = (vh / 2) + (rect.height / 2);
+      let progress = (vh - rect.top) / denom;
+      progress = Math.max(0, Math.min(1, progress));
+      statNums.forEach(el => {
+        const target = parseFloat(el.dataset.target);
+        const suffix = el.dataset.suffix || '';
+        const val = Math.round(progress * target);
+        el.textContent = val + suffix;
+      });
+    }
+    updateStats();
+    setInterval(updateStats, 30);
+
+    /* ---------------- NAV MENU ---------------- */
+    const menu = document.getElementById('menu');
+    function openMenu(){ menu.classList.add('open'); menu.setAttribute('aria-hidden', 'false'); stopScroll(); }
+    function closeMenu(){ menu.classList.remove('open'); menu.setAttribute('aria-hidden', 'true'); startScroll(); }
+
+    /* ---------------- REQUEST MODAL ---------------- */
+    const modal = document.getElementById('modal');
+    const modalPanel = document.getElementById('modal-panel');
+    const formState = document.getElementById('modal-form-state');
+    const successState = document.getElementById('modal-success-state');
+    const reqForm = document.getElementById('req-form');
+    const reqSubmit = document.getElementById('req-submit');
+
+    function openModal(){ modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); stopScroll(); }
+    function closeModal(){
+      modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); startScroll();
+      setTimeout(() => {
+        formState.classList.remove('hidden');
+        successState.classList.add('hidden');
+        reqForm.reset();
+        reqSubmit.textContent = 'Send request';
+      }, 300);
+    }
+
+    reqForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      reqSubmit.textContent = 'Sending...';
+      setTimeout(() => {
+        formState.classList.add('hidden');
+        successState.classList.remove('hidden');
+      }, 900);
+    });
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape'){
+        if (menu.classList.contains('open')) closeMenu();
+        if (modal.classList.contains('open')) closeModal();
+      }
+    });
+
+    /* ---------------- GLOBAL ACTION WIRING ---------------- */
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-action], [data-scroll]');
+      if (!t) return;
+      const action = t.dataset.action;
+      const scroll = t.dataset.scroll;
+      if (action === 'menu') openMenu();
+      else if (action === 'menu-close') closeMenu();
+      else if (action === 'modal') openModal();
+      else if (action === 'modal-close') closeModal();
+      else if (action === 'modal-from-menu'){ closeMenu(); openModal(); }
+      if (scroll){
+        if (menu.classList.contains('open')) closeMenu();
+        scrollTo(scroll);
+      }
+    });
+
+    /* ---------------- LIQUID REVEAL CANVAS ---------------- */
+    (function liquidReveal(){
+      if (reduceMotion) return;
+      const canvas = document.getElementById('lr-canvas');
+      const stage = canvas.parentElement;
+      const ctx = canvas.getContext('2d');
+      const brushCanvas = document.createElement('canvas');
+      const brushCtx = brushCanvas.getContext('2d');
+      const staging = document.createElement('canvas');
+      const stageCtx = staging.getContext('2d');
+
+      const brushRadius = 143;
+      const decay = 0.016;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let cw = 0, ch = 0;
+      let lastX = null, lastY = null;
+      let idle = 0;
+
+      // Procedural technical schematic (revealed by the brush) — no external image.
+      function drawSchematic(c, w, h){
+        c.clearRect(0, 0, w, h);
+        c.fillStyle = '#0b0c0c';
+        c.fillRect(0, 0, w, h);
+
+        const cx = w / 2, cy = h * 0.46;
+        const unit = Math.min(w, h);
+        const grid = unit * 0.05;
+
+        // fine blueprint grid
+        c.strokeStyle = 'rgba(255,255,255,0.05)';
+        c.lineWidth = Math.max(1, dpr * 0.6);
+        c.beginPath();
+        for (let x = cx % grid; x < w; x += grid){ c.moveTo(x, 0); c.lineTo(x, h); }
+        for (let y = cy % grid; y < h; y += grid){ c.moveTo(0, y); c.lineTo(w, y); }
+        c.stroke();
+
+        // crosshair axes
+        c.strokeStyle = 'rgba(255,255,255,0.12)';
+        c.lineWidth = Math.max(1, dpr);
+        c.beginPath();
+        c.moveTo(0, cy); c.lineTo(w, cy);
+        c.moveTo(cx, 0); c.lineTo(cx, h);
+        c.stroke();
+
+        // concentric circles
+        const radii = [unit * 0.14, unit * 0.22, unit * 0.30];
+        radii.forEach((r, i) => {
+          c.beginPath();
+          c.arc(cx, cy, r, 0, Math.PI * 2);
+          c.strokeStyle = i === 1 ? 'rgba(124,108,244,0.55)' : 'rgba(255,255,255,0.18)';
+          c.lineWidth = Math.max(1, dpr * (i === 1 ? 1.4 : 1));
+          c.stroke();
+        });
+
+        // tick marks around the accent ring
+        const tickR = unit * 0.22;
+        c.strokeStyle = 'rgba(124,108,244,0.5)';
+        c.lineWidth = Math.max(1, dpr);
+        for (let a = 0; a < 360; a += 15){
+          const rad = a * Math.PI / 180;
+          const r1 = tickR, r2 = tickR + unit * 0.018;
+          c.beginPath();
+          c.moveTo(cx + Math.cos(rad) * r1, cy + Math.sin(rad) * r1);
+          c.lineTo(cx + Math.cos(rad) * r2, cy + Math.sin(rad) * r2);
+          c.stroke();
+        }
+
+        // ONYX logomark wireframe in the centre
+        const s = unit * 0.20;
+        c.save();
+        c.translate(cx, cy);
+        c.scale(s / 48, s / 48);
+        c.translate(-24, -24);
+        const p = new Path2D('M14 6h20l10 12-20 24L4 18 14 6Z');
+        c.fillStyle = 'rgba(124,108,244,0.12)';
+        c.fill(p);
+        c.strokeStyle = 'rgba(124,108,244,0.9)';
+        c.lineWidth = (48 / s) * Math.max(1, dpr) * 1.2;
+        c.stroke(p);
+        c.restore();
+
+        // dimension labels
+        c.fillStyle = 'rgba(255,255,255,0.35)';
+        const fs = Math.max(10, unit * 0.018);
+        c.font = fs + "px 'JetBrains Mono', monospace";
+        c.textAlign = 'left';
+        c.fillText('ONYX // SCHEMATIC_REV.4', grid, grid * 1.6);
+        c.fillText('X:' + Math.round(cx) + '  Y:' + Math.round(cy), grid, h - grid);
+        c.textAlign = 'right';
+        c.fillText('Ø ' + Math.round(tickR * 2) + 'px', w - grid, grid * 1.6);
+        c.textAlign = 'left';
+      }
+
+      function sizeCanvas(){
+        const rect = stage.getBoundingClientRect();
+        cw = Math.max(1, Math.round(rect.width * dpr));
+        ch = Math.max(1, Math.round(rect.height * dpr));
+        canvas.width = cw; canvas.height = ch;
+        brushCanvas.width = cw; brushCanvas.height = ch;
+        staging.width = cw; staging.height = ch;
+        drawSchematic(stageCtx, cw, ch);
+      }
+      sizeCanvas();
+      window.addEventListener('resize', sizeCanvas);
+
+      function stamp(x, y){
+        const g = brushCtx.createRadialGradient(x, y, 0, x, y, brushRadius * dpr);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        brushCtx.globalCompositeOperation = 'source-over';
+        brushCtx.fillStyle = g;
+        const r = brushRadius * dpr;
+        brushCtx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        const rect = stage.getBoundingClientRect();
+        if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom){
+          lastX = lastY = null; return;
+        }
+        const x = (e.clientX - rect.left) * dpr;
+        const y = (e.clientY - rect.top) * dpr;
+        idle = 0;
+        if (lastX === null){ stamp(x, y); lastX = x; lastY = y; return; }
+        const dx = x - lastX, dy = y - lastY;
+        const dist = Math.hypot(dx, dy);
+        const spacing = Math.max(1, (brushRadius * dpr) * 0.2);
+        const steps = Math.min(60, Math.ceil(dist / spacing));
+        for (let i = 1; i <= steps; i++){
+          const t = i / steps;
+          stamp(lastX + dx * t, lastY + dy * t);
+        }
+        lastX = x; lastY = y;
+      }, { passive: true });
+
+      function tick(){
+        idle++;
+        // fade brush mask
+        brushCtx.globalCompositeOperation = 'destination-out';
+        brushCtx.fillStyle = 'rgba(0,0,0,' + decay + ')';
+        brushCtx.fillRect(0, 0, cw, ch);
+        brushCtx.globalCompositeOperation = 'source-over';
+
+        if (idle > 120){
+          brushCtx.clearRect(0, 0, cw, ch);
+        }
+
+        // composite schematic through brush mask
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(staging, 0, 0);
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.drawImage(brushCanvas, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
